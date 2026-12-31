@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Academic Deadline Agent — PS042 | SPIRIT 2027</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for interactive daily utilization visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe',
+              500: '#6366f1', 600: '#4f46e5', 700: '#4338ca',
+              900: '#312e81'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .pulse-dot { animation: pulseDot 2s infinite; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Toast Notification Container (replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-20 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Top Header & Branding -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <!-- App Icon -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">Academic Deadline Agent</h1>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-dot"></span>
+              Agent Ready
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            PS042 &bull; SPIRIT 2027 (ANITS CSD) &bull; Team VC039 &mdash; North Pole Pair
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700" title="Synthetic dataset policy compliance">
+          <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Dataset: Fictional semester records &mdash; no personal data
+        </span>
+        <button id="openGuideBotBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+          </svg>
+          Guide Bot
+        </button>
+        <button id="resetDemoBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          Reset Demo Data
+        </button>
+        <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Interactive Agent Command Interface ("Ask the Agent") -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+            </svg>
+          </span>
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white">Ask the Agent</h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400">&mdash; Natural language task interpretation &amp; dynamic tool execution</span>
+        </div>
+        <span id="agentStatusBadge" class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">Ready for commands</span>
+      </div>
+
+      <form id="agentForm" class="flex flex-col sm:flex-row gap-2">
+        <input
+          id="agentInput"
+          type="text"
+          placeholder='e.g. "Add AI Lab Record due in 3 days, 6h, 15%" or "What if my daily capacity drops to 4h?"'
+          class="flex-1 px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 text-slate-900 dark:text-white placeholder:text-slate-400"
+        />
+        <button
+          type="submit"
+          class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          Run Agent
+        </button>
+      </form>
+
+      <!-- Quick Example Chips -->
+      <div class="flex flex-wrap items-center gap-2 mt-3">
+        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Quick try:</span>
+        <button type="button" data-cmd="Run full risk analysis & schedule" class="cmd-chip px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer">
+          Run full risk analysis &amp; schedule
+        </button>
+        <button type="button" data-cmd="What if my daily capacity drops to 4h?" class="cmd-chip px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition cursor-pointer">
+          Capacity drops to 4h?
+        </button>
+        <button type="button" data-cmd="Add AI Lab Record due in 3 days, 6h, 15%" class="cmd-chip px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition cursor-pointer">
+          Add AI Lab Record (3d, 6h, 15%)
+        </button>
+        <button type="button" data-cmd="Simulate moving DBMS Exam 2 days earlier" class="cmd-chip px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition cursor-pointer">
+          Move DBMS Exam 2 days earlier
+        </button>
+        <button type="button" data-cmd="Set buffer ratio to 25%" class="cmd-chip px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          Set buffer to 25%
+        </button>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+      <button type="button" data-tab="home" class="tab-btn active px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-sm">Dashboard</button>
+      <button type="button" data-tab="dataset" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">Add Tasks (<span id="tabTaskCount">0</span>)</button>
+      <button type="button" data-tab="overview" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">Clashes &amp; Risks</button>
+      <button type="button" data-tab="plan" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">Study Timetable</button>
+      <button type="button" data-tab="log" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">Activity Log (<span id="tabLogCount">0</span>)</button>
+    </div>
+
+    <!-- Capacity Controls Strip (always visible for quick tuning) -->
+    <section class="relative z-10 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8 flex-1">
+        <div class="flex-1 max-w-xs">
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <label for="capacitySlider" class="text-slate-700 dark:text-slate-300">Daily Available Study Capacity</label>
+            <span id="capacityValue" class="text-indigo-600 dark:text-indigo-400">6.0h / day</span>
+          </div>
+          <input id="capacitySlider" type="range" min="2" max="12" step="0.5" value="6" class="w-full accent-indigo-600 cursor-pointer" />
+        </div>
+        <div class="flex-1 max-w-xs">
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <label for="bufferSlider" class="text-slate-700 dark:text-slate-300">Buffer Ratio (Contingency)</label>
+            <span id="bufferValue" class="text-emerald-600 dark:text-emerald-400">20%</span>
+          </div>
+          <input id="bufferSlider" type="range" min="0" max="40" step="5" value="20" class="w-full accent-emerald-600 cursor-pointer" />
+        </div>
+      </div>
+      <div class="flex items-center gap-3 text-xs bg-slate-50 dark:bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
+        <div>
+          <span class="text-slate-500 dark:text-slate-400">Effective Study:</span>
+          <strong id="stripEffective" class="text-slate-900 dark:text-white ml-1">4.8h</strong>
+        </div>
+        <div class="h-4 w-px bg-slate-300 dark:bg-slate-700"></div>
+        <div>
+          <span class="text-slate-500 dark:text-slate-400">Buffer Slot:</span>
+          <strong id="stripBuffer" class="text-emerald-600 dark:text-emerald-400 ml-1">1.2h</strong>
+        </div>
+      </div>
+    </section>
+
+    <div id="tab-home" class="tab-panel space-y-6 fade-in">
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Pending Effort</span>
+          <span class="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </span>
+        </div>
+        <p id="kpiTotalEffort" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-2">0h</p>
+        <p id="kpiPendingCount" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 active tasks</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Overloaded Days</span>
+          <span class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </span>
+        </div>
+        <p id="kpiOverloadedDays" class="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 mt-2">0</p>
+        <p id="kpiOverloadSub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Exceeding effective capacity</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">High-Weight Risks</span>
+          <span class="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+          </span>
+        </div>
+        <p id="kpiHighWeightRisks" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-2">0</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">&ge;20% weightage w/ tight slack</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Avg Utilization</span>
+          <span class="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          </span>
+        </div>
+        <p id="kpiAvgUtil" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-2">0%</p>
+        <p id="kpiEffectiveCap" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Effective: 0h/day</p>
+      </div>
+    </section>
+
+<div class="text-right"><button type="button" data-next="dataset" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white cursor-pointer">Add your tasks</button></div>
+    </div>
+
+    <!-- TAB 1: Overview (Chart + Risk & Conflict Alerts) -->
+    <div id="tab-overview" class="tab-panel hidden space-y-6 fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chart Panel -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Daily Required Hours vs. Study Capacity</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Computed by <code class="text-indigo-600 dark:text-indigo-400 font-semibold">detect_deadline_clashes_and_overload()</code></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span> Within Cap</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> Overload</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400"></span> Buffer Slot</span>
+            </div>
+          </div>
+          <div class="relative w-full h-72 sm:h-80">
+            <canvas id="utilizationChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Risk & Conflict Alerts Panel -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col max-h-[420px]">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Risk &amp; Conflict Alerts</h3>
+            <span id="overallRiskBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700">LOW</span>
+          </div>
+          <div id="alertsList" class="space-y-2.5 overflow-y-auto pr-1 flex-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Priority Ranking Preview Table -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Priority Score Breakdown</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Score = (Weightage &times; 1.8) + (Urgency &times; 2.2) + (Effort Factor &times; 1.0)</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-2.5 pr-4 font-semibold">Rank</th>
+                <th class="py-2.5 pr-4 font-semibold">Task</th>
+                <th class="py-2.5 pr-4 font-semibold">Type</th>
+                <th class="py-2.5 pr-4 font-semibold">Due</th>
+                <th class="py-2.5 pr-4 font-semibold">Start-By</th>
+                <th class="py-2.5 pr-4 font-semibold">Effort</th>
+                <th class="py-2.5 pr-4 font-semibold">Weight</th>
+                <th class="py-2.5 pr-4 font-semibold">Priority Score</th>
+                <th class="py-2.5 font-semibold">Risk</th>
+              </tr>
+            </thead>
+            <tbody id="priorityTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <div class="text-right"><button type="button" data-next="plan" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white cursor-pointer">See your study timetable</button></div>
+</div>
+
+    <!-- TAB 2: Daily Execution Plan -->
+    <div id="tab-plan" class="tab-panel hidden space-y-5 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Structured Daily Execution Plan</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Generated by <code class="text-indigo-600 dark:text-indigo-400 font-semibold">plan_priority_schedule()</code> with explicit buffer slots &amp; start-by dates</p>
+        </div>
+        <div id="overflowBanner" class="hidden px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-semibold">
+          Overflow detected! Some hours cannot fit before deadlines.
+        </div>
+      </div>
+      <div id="weekPlan" class="flex flex-wrap gap-2 text-sm"></div>
+      <div id="calView" class="grid grid-cols-7 gap-1 text-[11px]"></div>
+      <div id="dailyPlanGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    <div class="text-right"><button type="button" data-next="dataset" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white cursor-pointer">Change a task</button></div>
+</div>
+
+    <!-- TAB 3: Semester Dataset Manager -->
+    <div id="tab-dataset" class="tab-panel hidden space-y-5 fade-in">
+      <!-- Add New Task Form -->
+      <div class="relative z-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white mb-3">Add Academic Task</h3>
+        <form id="addTaskForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <input id="newSubject" type="text" required placeholder="Subject" class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+          <input id="newTitle" type="text" required placeholder="Task title (e.g. Cloud Lab 4)" class="lg:col-span-2 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="newType" required class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="" disabled selected>Select type</option>
+            <option value="Assignment">Assignment</option>
+            <option value="Lab Record">Lab Record</option>
+            <option value="Project">Project</option>
+            <option value="Exam">Exam</option>
+            <option value="Quiz">Quiz</option>
+          </select>
+          <input id="newDue" type="date" required class="px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="flex gap-2">
+            <input id="newHours" type="number" min="0.5" max="40" step="0.5" required placeholder="Hours" class="w-1/2 px-2.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="newWeight" type="number" min="1" max="100" step="1" required placeholder="Weight %" class="w-1/2 px-2.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+            + Add Task
+          </button>
+        </form>
+        <p id="addTaskError" class="hidden mt-2 text-xs font-medium text-rose-600 dark:text-rose-400"></p>
+      </div>
+
+      <!-- Editable Dataset Table -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm overflow-hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Fictional CS / Data Engineering Semester Records</h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Inline edit triggers automatic agent re-analysis</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-2.5 pr-3 font-semibold">Title</th>
+                <th class="py-2.5 pr-3 font-semibold">Type</th>
+                <th class="py-2.5 pr-3 font-semibold">Due Date</th>
+                <th class="py-2.5 pr-3 font-semibold">Effort (h)</th>
+                <th class="py-2.5 pr-3 font-semibold">Weight (%)</th>
+                <th class="py-2.5 pr-3 font-semibold">Status</th>
+                <th class="py-2.5 font-semibold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="datasetTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <div class="text-right"><button type="button" data-next="overview" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white cursor-pointer">Check clashes and risks</button></div>
+</div>
+
+    <!-- TAB 4: Transparent Tool Execution Log -->
+    <div id="tab-log" class="tab-panel hidden space-y-4 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Transparent Tool Execution Log</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Trace: Intent Interpretation &rarr; Tool Selected &rarr; Input Payload &rarr; Output Summary &rarr; Explanation</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="exportLogBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer">
+            Export JSON
+          </button>
+          <button id="clearLogBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+            Clear Log
+          </button>
+        </div>
+      </div>
+      <div id="toolLogList" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+  </main>
+
+
+  <!-- Floating Guide Bot Launcher -->
+  <button id="guideBotFab" type="button" aria-label="Open Guide Bot" class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xl transition cursor-pointer">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+    </svg>
+    <span>Guide Bot</span>
+  </button>
+
+  <!-- Floating Guide Bot Drawer -->
+  <aside id="guideBotDrawer" class="hidden fixed bottom-20 right-5 z-50 w-[calc(100vw-2.5rem)] max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col fade-in">
+    <div class="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white">
+      <div>
+        <div class="text-sm font-bold flex items-center gap-2">
+          <span>PS042 Guide Bot</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
+        </div>
+        <div class="text-[11px] text-indigo-100">Simple help for using this app</div>
+      </div>
+      <button id="closeGuideBotBtn" type="button" aria-label="Close Guide Bot" class="p-1 rounded-lg hover:bg-white/20 text-white transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div id="guideBotMessages" class="h-72 overflow-y-auto p-3 space-y-2.5 text-xs bg-slate-50 dark:bg-slate-950/60">
+      <!-- Populated dynamically -->
+    </div>
+    <div class="flex flex-wrap gap-1.5 px-3 py-2 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <button type="button" data-q="How does this app work?" class="guide-chip px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer">How it works</button>
+      <button type="button" data-q="Explain all tabs and options" class="guide-chip px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer">Tabs &amp; options</button>
+      <button type="button" data-q="Explain buffer slots and overflow" class="guide-chip px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer">Buffer &amp; overflow</button>
+      <button type="button" data-q="What is my current risk status?" class="guide-chip px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-[11px] font-medium text-indigo-700 dark:text-indigo-300 cursor-pointer">My live risks</button>
+    </div>
+    <form id="guideBotForm" class="flex gap-2 p-2.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <input id="guideBotInput" type="text" placeholder="Type your question..." class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <button type="submit" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer">Send</button>
+    </form>
+  </aside>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400 dark:text-slate-500 border-t border-slate-200 dark:border-slate-800 mt-10">
+    Academic Deadline Agent (PS042) &bull; SPIRIT 2027 &mdash; VIBE CODING (ANITS CSD) &bull; Team VC039: North Pole Pair &bull; Synthetic dataset only.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // UTILITY HELPERS
+    // =========================================================================
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    function getTodayMidnight() {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function addDays(baseDate, days) {
+      const d = new Date(baseDate.getTime());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseISODate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function diffDays(fromDate, toDate) {
+      return Math.round((toDate.getTime() - fromDate.getTime()) / DAY_MS);
+    }
+
+    function formatShortDate(isoStr) {
+      const d = parseISODate(isoStr);
+      return d.toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function round1(num) {
+      return Math.round(num * 10) / 10;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-slate-900 text-white dark:bg-indigo-600',
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg fade-in ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // FICTIONAL CS / DATA ENGINEERING SEMESTER DATASET (Relative to Today)
+    // =========================================================================
+    function createDefaultTasks() {
+      const today = getTodayMidnight();
+      return [
+        { id: 't1', title: 'Data Warehousing SQL Assignment', type: 'Assignment', dueDate: toISODate(addDays(today, 2)), effort: 5, weightage: 10, status: 'In Progress' },
+        { id: 't2', title: 'OS Synchronization Lab Record', type: 'Lab Record', dueDate: toISODate(addDays(today, 3)), effort: 4, weightage: 10, status: 'Pending' },
+        { id: 't3', title: 'DBMS Mid-Semester Exam', type: 'Exam', dueDate: toISODate(addDays(today, 5)), effort: 12, weightage: 25, status: 'Pending' },
+        { id: 't4', title: 'ETL Pipeline Mini-Project Demo', type: 'Project', dueDate: toISODate(addDays(today, 6)), effort: 10, weightage: 20, status: 'In Progress' },
+        { id: 't5', title: 'Computer Networks Lab Record #5', type: 'Lab Record', dueDate: toISODate(addDays(today, 8)), effort: 4, weightage: 5, status: 'Pending' },
+        { id: 't6', title: 'Machine Learning Quiz Prep', type: 'Exam', dueDate: toISODate(addDays(today, 10)), effort: 9, weightage: 20, status: 'Pending' },
+        { id: 't7', title: 'Distributed Systems Case Study', type: 'Assignment', dueDate: toISODate(addDays(today, 12)), effort: 6, weightage: 10, status: 'Pending' },
+        { id: 't8', title: 'Python Analytics Notebook', type: 'Lab Record', dueDate: toISODate(addDays(today, 1)), effort: 2, weightage: 5, status: 'Done' }
+      ];
+    }
+
+    // Application State
+    const state = {
+      tasks: createDefaultTasks(),
+      dailyCapacity: 6,
+      bufferRatio: 0.2,
+      toolLogs: [],
+      lastRiskReport: null,
+      lastSchedule: null,
+      chartInstance: null,
+      goal: '' 
+    };
+
+    // =========================================================================
+    // TOOL LOGGING
+    // =========================================================================
+    function logToolExecution({ intent, tool, inputPayload, outputSummary, explanation }) {
+      const entry = {
+        id: 'log_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        timestamp: new Date().toLocaleTimeString('en-IN', { hour12: false }),
+        intent,
+        tool,
+        inputPayload,
+        outputSummary,
+        explanation
+      };
+      state.toolLogs.unshift(entry);
+      renderToolLogs();
+    }
+
+    // =========================================================================
+    // AGENT TOOL 1: detect_deadline_clashes_and_overload
+    // =========================================================================
+    function detect_deadline_clashes_and_overload(tasks, dailyCapacity, bufferRatio) {
+      const today = getTodayMidnight();
+      const effectiveCapacity = round1(dailyCapacity * (1 - bufferRatio));
+      const bufferHours = round1(dailyCapacity * bufferRatio);
+
+      const activeTasks = tasks.filter(t => t.status !== 'Done');
+      const horizonDays = activeTasks.length
+        ? Math.min(14, Math.max(7, ...activeTasks.map(t => Math.max(1, diffDays(today, parseISODate(t.dueDate))))))
+        : 7;
+
+      const dailyLoad = [];
+      for (let i = 0; i < horizonDays; i++) {
+        const d = addDays(today, i);
+        dailyLoad.push({
+          dayIndex: i,
+          date: toISODate(d),
+          label: d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }),
+          requiredHours: 0,
+          effectiveCapacity,
+          bufferHours,
+          dailyCapacity,
+          overloaded: false,
+          tasksDue: []
+        });
+      }
+
+      activeTasks.forEach(task => {
+        const due = parseISODate(task.dueDate);
+        const daysLeft = Math.max(1, diffDays(today, due));
+        const span = Math.min(daysLeft, horizonDays);
+        const perDay = task.effort / span;
+        for (let i = 0; i < span; i++) {
+          dailyLoad[i].requiredHours += perDay;
+        }
+        if (daysLeft - 1 >= 0 && daysLeft - 1 < horizonDays) {
+          dailyLoad[daysLeft - 1].tasksDue.push(task);
+        }
+      });
+
+      let overloadedDays = 0;
+      let totalUtil = 0;
+      dailyLoad.forEach(day => {
+        day.requiredHours = round1(day.requiredHours);
+        day.overloaded = day.requiredHours > effectiveCapacity;
+        if (day.overloaded) overloadedDays++;
+        totalUtil += effectiveCapacity > 0 ? (day.requiredHours / effectiveCapacity) * 100 : 100;
+      });
+
+      const avgUtilization = Math.round(totalUtil / dailyLoad.length);
+
+      const alerts = [];
+      const highWeightRisks = [];
+      activeTasks.forEach(task => {
+        const daysLeft = diffDays(today, parseISODate(task.dueDate));
+        const maxPossible = Math.max(1, daysLeft) * effectiveCapacity;
+        if (daysLeft < 0) {
+          alerts.push({
+            severity: 'CRITICAL',
+            title: `Overdue: ${task.title}`,
+            detail: `Past due date by ${Math.abs(daysLeft)} day(s). Requires ${task.effort}h (${task.weightage}% weightage).`,
+            tip: 'Submit immediately or request an extension.'
+          });
+        } else if (task.weightage >= 20 && (task.effort > maxPossible * 0.45 || daysLeft <= 6)) {
+          highWeightRisks.push(task);
+          alerts.push({
+            severity: daysLeft <= 3 ? 'CRITICAL' : 'HIGH',
+            title: `High-Weight Risk: ${task.title}`,
+            detail: `${task.weightage}% weightage due in ${daysLeft} day(s) (${task.effort}h effort).`,
+            tip: `Lock daily focus blocks early; avoid pushing to the final 48 hours.`
+          });
+        }
+      });
+
+      const sortedByDue = [...activeTasks].sort((a, b) => parseISODate(a.dueDate) - parseISODate(b.dueDate));
+      for (let i = 0; i < sortedByDue.length - 1; i++) {
+        const a = sortedByDue[i];
+        const b = sortedByDue[i + 1];
+        const gap = diffDays(parseISODate(a.dueDate), parseISODate(b.dueDate));
+        if (gap >= 0 && gap <= 2) {
+          const combinedWeight = a.weightage + b.weightage;
+          if (combinedWeight >= 25) {
+            alerts.push({
+              severity: gap <= 1 || combinedWeight >= 40 ? 'CRITICAL' : 'HIGH',
+              title: `Deadline Clash (${gap === 0 ? 'Same Day' : gap + 'd apart'})`,
+              detail: `"${a.title}" (${a.weightage}%) & "${b.title}" (${b.weightage}%) combine for ${combinedWeight}% weightage.`,
+              tip: `Pre-complete at least 60% of "${a.title}" 3 days ahead to create breathing room.`
+            });
+          } else {
+            alerts.push({
+              severity: 'MODERATE',
+              title: `Clustered Deadlines (${gap}d apart)`,
+              detail: `"${a.title}" & "${b.title}" are due within 48 hours.`,
+              tip: 'Batch similar review work to minimize context switching.'
+            });
+          }
+        }
+      }
+
+      // FIXED: Ensure overload tip deficit is strictly positive (+Xh/day)
+      const peakDay = dailyLoad.reduce((max, d) => (d.requiredHours > max.requiredHours ? d : max), dailyLoad[0]);
+      if (overloadedDays > 0) {
+        const deficit = round1(Math.max(0, peakDay.requiredHours - effectiveCapacity));
+        alerts.push({
+          severity: overloadedDays >= 3 ? 'CRITICAL' : 'HIGH',
+          title: `${overloadedDays} Overloaded Day(s) Detected`,
+          detail: `Peak load is ${peakDay.requiredHours}h on ${formatShortDate(peakDay.date)} vs ${effectiveCapacity}h effective capacity.`,
+          tip: `Increase capacity by +${deficit}h/day or trim buffer ratio temporarily.`
+        });
+      }
+
+      if (alerts.length === 0) {
+        alerts.push({
+          severity: 'LOW',
+          title: 'Healthy Schedule Balance',
+          detail: 'No overloaded days or high-weight clashes detected within current study capacity.',
+          tip: 'Maintain buffer slots for revision and mock tests.'
+        });
+      }
+
+      const severityOrder = { CRITICAL: 0, HIGH: 1, MODERATE: 2, LOW: 3 };
+      alerts.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
+
+      const overallRisk = alerts[0]?.severity || 'LOW';
+
+      return {
+        effectiveCapacity,
+        bufferHours,
+        totalPendingEffort: round1(activeTasks.reduce((s, t) => s + t.effort, 0)),
+        activeTaskCount: activeTasks.length,
+        overloadedDays,
+        highWeightRiskCount: highWeightRisks.length,
+        avgUtilization,
+        overallRisk,
+        peakDay,
+        dailyLoad,
+        alerts
+      };
+    }
+
+    // =========================================================================
+    // AGENT TOOL 2: plan_priority_schedule
+    // =========================================================================
+    function plan_priority_schedule(tasks, dailyCapacity, bufferRatio) {
+      const today = getTodayMidnight();
+      const effectiveCapacity = round1(dailyCapacity * (1 - bufferRatio));
+      const bufferHours = round1(dailyCapacity * bufferRatio);
+
+      const activeTasks = tasks.filter(t => t.status !== 'Done');
+
+      const scoredTasks = activeTasks.map(task => {
+        const daysLeft = Math.max(0.5, diffDays(today, parseISODate(task.dueDate)));
+        const urgency = Math.min(10, 10 / Math.sqrt(daysLeft));
+        const effortFactor = Math.min(10, task.effort / 2);
+        const priorityScore = round1((task.weightage * 1.8) + (urgency * 2.2) + (effortFactor * 1.0));
+        const riskLevel = (task.weightage >= 20 && daysLeft <= 6) || daysLeft <= 2
+          ? 'CRITICAL'
+          : (task.weightage >= 15 || daysLeft <= 4) ? 'HIGH'
+          : daysLeft <= 7 ? 'MODERATE' : 'LOW';
+        return {
+          ...task,
+          daysLeft: Math.round(daysLeft),
+          remainingEffort: task.effort,
+          priorityScore,
+          riskLevel,
+          startBy: null
+        };
+      }).sort((a, b) => b.priorityScore - a.priorityScore || a.daysLeft - b.daysLeft);
+
+      const horizonDays = activeTasks.length
+        ? Math.min(14, Math.max(7, ...activeTasks.map(t => Math.max(1, diffDays(today, parseISODate(t.dueDate))))))
+        : 7;
+
+      const schedule = [];
+      for (let i = 0; i < horizonDays; i++) {
+        const d = addDays(today, i);
+        let remainingCap = effectiveCapacity;
+        const blocks = [];
+
+        for (const task of scoredTasks) {
+          if (remainingCap <= 0.1) break;
+          if (task.remainingEffort <= 0.05) continue;
+          const taskDueDay = diffDays(today, parseISODate(task.dueDate));
+          if (i > taskDueDay) continue;
+
+          const alloc = round1(Math.min(remainingCap, task.remainingEffort, Math.max(1.5, effectiveCapacity * 0.6)));
+          if (alloc > 0) {
+            if (!task.startBy) task.startBy = toISODate(d);
+            blocks.push({
+              taskId: task.id,
+              title: task.title,
+              type: task.type,
+              hours: alloc,
+              priorityScore: task.priorityScore,
+              riskLevel: task.riskLevel
+            });
+            task.remainingEffort = round1(task.remainingEffort - alloc);
+            remainingCap = round1(remainingCap - alloc);
+          }
+        }
+
+        schedule.push({
+          dayIndex: i,
+          date: toISODate(d),
+          blocks,
+          allocatedHours: round1(effectiveCapacity - remainingCap),
+          effectiveCapacity,
+          bufferHours
+        });
+      }
+
+      const overflowTasks = scoredTasks
+        .filter(t => t.remainingEffort > 0.1)
+        .map(t => ({ title: t.title, unscheduledHours: t.remainingEffort, dueDate: t.dueDate }));
+
+      return { scoredTasks, schedule, overflowTasks };
+    }
+
+    // =========================================================================
+    // RUN FULL AGENT PIPELINE
+    // =========================================================================
+    function runAgentPipeline(intentLabel = 'Full Analysis & Schedule Refresh') {
+      try { localStorage.setItem('ada-data', JSON.stringify({ tasks: state.tasks, dailyCapacity: state.dailyCapacity, bufferRatio: state.bufferRatio })); } catch (e) {}
+      const riskReport = detect_deadline_clashes_and_overload(state.tasks, state.dailyCapacity, state.bufferRatio);
+      state.lastRiskReport = riskReport;
+      logToolExecution({
+        intent: intentLabel,
+        tool: 'detect_deadline_clashes_and_overload',
+        inputPayload: { tasks: state.tasks.length, dailyCapacity: state.dailyCapacity, bufferRatio: state.bufferRatio },
+        outputSummary: `${riskReport.overloadedDays} overloaded day(s), ${riskReport.highWeightRiskCount} high-weight risk(s), Overall: ${riskReport.overallRisk}`,
+        explanation: `Evaluated daily effort distribution against ${riskReport.effectiveCapacity}h/day effective study capacity.`
+      });
+
+      const scheduleResult = plan_priority_schedule(state.tasks, state.dailyCapacity, state.bufferRatio);
+      state.lastSchedule = scheduleResult;
+      logToolExecution({
+        intent: intentLabel,
+        tool: 'plan_priority_schedule',
+        inputPayload: { activeTasks: riskReport.activeTaskCount, effectiveCapacity: riskReport.effectiveCapacity },
+        outputSummary: `Scheduled ${scheduleResult.schedule.length} days, Overflow items: ${scheduleResult.overflowTasks.length}`,
+        explanation: `Ranked tasks by weightage, urgency, and effort, then inserted ${riskReport.bufferHours}h daily buffer slots.`
+      });
+
+      renderAll();
+    }
+
+    // =========================================================================
+    // NATURAL LANGUAGE COMMAND PARSER ("Ask the Agent")
+    // =========================================================================
+    function handleAgentCommand(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+      const lower = text.toLowerCase();
+      document.getElementById('agentStatusBadge').textContent = 'Executing...';
+
+      const capMatch = lower.match(/(?:capacity|hours|study).{0,20}?(\d+(?:\.\d+)?)\s*h?/);
+      if (lower.includes('capacity') && capMatch) {
+        const newCap = Math.min(12, Math.max(2, parseFloat(capMatch[1])));
+        state.dailyCapacity = newCap;
+        document.getElementById('capacitySlider').value = newCap;
+        showToast(`Agent updated daily capacity to ${newCap}h/day and re-planned.`, 'info');
+        runAgentPipeline(`Intent: Adjust daily capacity to ${newCap}h`);
+        document.getElementById('agentStatusBadge').textContent = `Updated capacity to ${newCap}h/day`;
+        return;
+      }
+
+      const bufMatch = lower.match(/buffer.{0,20}?(\d+)\s*%?/);
+      if (bufMatch) {
+        const newBuf = Math.min(40, Math.max(0, parseInt(bufMatch[1], 10)));
+        state.bufferRatio = newBuf / 100;
+        document.getElementById('bufferSlider').value = newBuf;
+        showToast(`Agent updated buffer ratio to ${newBuf}%.`, 'info');
+        runAgentPipeline(`Intent: Set buffer ratio to ${newBuf}%`);
+        document.getElementById('agentStatusBadge').textContent = `Updated buffer to ${newBuf}%`;
+        return;
+      }
+
+      if (lower.startsWith('add ') || lower.includes('new task')) {
+        const daysMatch = lower.match(/in\s+(\d+)\s*d/);
+        const hrsMatch = lower.match(/(\d+(?:\.\d+)?)\s*h/);
+        const wtMatch = lower.match(/(\d+)\s*%/);
+        const titleClean = text
+          .replace(/^add\s+/i, '')
+          .replace(/due in.*$/i, '')
+          .replace(/,.*$/, '')
+          .trim() || 'New Academic Task';
+
+        const type = lower.includes('exam') ? 'Exam'
+          : lower.includes('lab') ? 'Lab Record'
+          : lower.includes('project') ? 'Project' : 'Assignment';
+
+        const days = daysMatch ? parseInt(daysMatch[1], 10) : 4;
+        const effort = hrsMatch ? parseFloat(hrsMatch[1]) : 4;
+        const weightage = wtMatch ? parseInt(wtMatch[1], 10) : 10;
+
+        const newTask = {
+          id: 't_' + Date.now(),
+          title: titleClean,
+          type,
+          dueDate: toISODate(addDays(getTodayMidnight(), days)),
+          effort,
+          weightage,
+          status: 'Pending'
+        };
+        state.tasks.push(newTask);
+        showToast(`Added "${newTask.title}" (due in ${days}d, ${effort}h, ${weightage}%).`, 'success');
+        runAgentPipeline(`Intent: Add task "${newTask.title}"`);
+        document.getElementById('agentStatusBadge').textContent = `Added "${newTask.title}"`;
+        return;
+      }
+
+      const shiftMatch = lower.match(/(?:move|shift).{0,35}?(\d+)\s*days?\s*(earlier|later|back|forward)/);
+      if (shiftMatch) {
+        const shiftDays = parseInt(shiftMatch[1], 10) * (shiftMatch[2] === 'earlier' || shiftMatch[2] === 'forward' ? -1 : 1);
+        const targetTask = state.tasks.find(t => lower.includes(t.title.toLowerCase().split(' ')[0]));
+        if (targetTask) {
+          const newDate = addDays(parseISODate(targetTask.dueDate), shiftDays);
+          targetTask.dueDate = toISODate(newDate);
+          showToast(`Shifted "${targetTask.title}" to ${formatShortDate(targetTask.dueDate)}.`, 'warning');
+          runAgentPipeline(`Intent: Shift "${targetTask.title}" by ${shiftDays} day(s)`);
+          document.getElementById('agentStatusBadge').textContent = `Shifted "${targetTask.title}"`;
+          return;
+        }
+      }
+
+      showToast('Agent executed full risk analysis and priority re-scheduling.', 'info');
+      runAgentPipeline(`Command: "${text}"`);
+      document.getElementById('agentStatusBadge').textContent = 'Analysis complete';
+    }
+
+    // =========================================================================
+    // OFFLINE GUIDE BOT (HOW THE APP, TABS, FEATURES & FORMULAS WORK)
+    // =========================================================================
+    function appendGuideMessage(sender, text) {
+      const box = document.getElementById('guideBotMessages');
+      const isUser = sender === 'user';
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+      const bubble = document.createElement('div');
+      bubble.className = isUser
+        ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-600 text-white px-3 py-2 leading-relaxed'
+        : 'max-w-[90%] rounded-2xl rounded-bl-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 px-3 py-2 leading-relaxed';
+      bubble.style.whiteSpace = 'pre-line';
+      bubble.textContent = text;
+      wrapper.appendChild(bubble);
+      box.appendChild(wrapper);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function getGuideBotReply(rawQuery) {
+      const q = rawQuery.toLowerCase();
+      const has = (...words) => words.some(w => q.includes(w));
+      const r = state.lastRiskReport;
+      const s = state.lastSchedule;
+
+      if (has('tab', 'option', 'feature', 'menu')) {
+        return 'The app has 5 tabs:\n\n🏠 Dashboard: your overview.\n📝 Add Tasks: add or change your work.\n⚠️ Clashes & Risks: see busy days and what comes first.\n📅 Study Timetable: your calendar and daily plan.\n🔍 Activity Log: what the app did and why.';
+      }
+      if (has('buffer', 'overflow', 'effective')) {
+        return `Buffer is spare time kept aside for surprises. Right now it is ${r?.bufferHours ?? 1.2} hours a day, which leaves ${r?.effectiveCapacity ?? 4.8} hours for study.\n\nOverflow means some work cannot fit before its due date. To fix it, add study hours, reduce the buffer or ask for more time.`;
+      }
+      if (has('score', 'formula', 'priority', 'rank')) {
+        return 'The app decides what to do first by looking at 3 things:\n\n1. How many marks the task carries\n2. How close the due date is\n3. How much work it needs\n\nTasks with a higher score come first.';
+      }
+      if (has('risk', 'status', 'overload', 'live')) {
+        return `Your risk level is ${r?.overallRisk ?? 'LOW'}.\n\n• Tasks left: ${r?.activeTaskCount ?? 0}\n• Days with too much work: ${r?.overloadedDays ?? 0}\n• Important tasks at risk: ${r?.highWeightRiskCount ?? 0}\n• Tasks that do not fit in time: ${s?.overflowTasks?.length ?? 0}`;
+      }
+      if (has('how', 'work', 'agent', 'tool')) {
+        return 'It works in simple steps:\n\n1. Add your tasks with due date, hours and marks.\n2. Set how many hours you can study each day.\n3. The app checks for busy days and clashing deadlines.\n4. It tells you what to study first and makes a daily plan.\n5. If you change anything, the plan updates on its own.';
+      }
+      return 'I can help with: how the app works, what each tab does, buffer time, or your current risks. Tap a button below.';
+    }
+
+    // =========================================================================
+    // RENDERING FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      const r = state.lastRiskReport;
+      const s = state.lastSchedule;
+      if (!r || !s) return;
+
+      document.getElementById('capacityValue').textContent = `${state.dailyCapacity.toFixed(1)}h / day`;
+      document.getElementById('bufferValue').textContent = `${Math.round(state.bufferRatio * 100)}%`;
+      document.getElementById('stripEffective').textContent = `${r.effectiveCapacity}h`;
+      document.getElementById('stripBuffer').textContent = `${r.bufferHours}h`;
+
+      document.getElementById('kpiTotalEffort').textContent = `${r.totalPendingEffort}h`;
+      document.getElementById('kpiPendingCount').textContent = `${r.activeTaskCount} active tasks`;
+      document.getElementById('kpiOverloadedDays').textContent = r.overloadedDays;
+      document.getElementById('kpiHighWeightRisks').textContent = r.highWeightRiskCount;
+      document.getElementById('kpiAvgUtil').textContent = `${r.avgUtilization}%`;
+      document.getElementById('kpiEffectiveCap').textContent = `Effective: ${r.effectiveCapacity}h/day`;
+
+      document.getElementById('tabTaskCount').textContent = state.tasks.length;
+      document.getElementById('tabLogCount').textContent = state.toolLogs.length;
+
+      const badgeStyles = {
+        CRITICAL: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300',
+        HIGH: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+        MODERATE: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300',
+        LOW: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+      };
+      const overallBadge = document.getElementById('overallRiskBadge');
+      overallBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${badgeStyles[r.overallRisk]}`;
+      overallBadge.textContent = r.overallRisk.replace('MODERATE', 'MEDIUM');
+
+      renderChart(r.dailyLoad);
+      renderAlerts(r.alerts);
+      renderPriorityTable(s.scoredTasks);
+      renderDailyPlan(s);
+      renderDatasetTable();
+    }
+
+    // FIXED: Dynamic suggestedMax on Y-axis so overload bars never clip
+    function renderChart(dailyLoad) {
+      const ctx = document.getElementById('utilizationChart').getContext('2d');
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+      const maxBarVal = Math.max(
+        ...dailyLoad.map(d => Math.max(d.requiredHours, d.effectiveCapacity, d.bufferHours)),
+        4
+      );
+      const ySuggestedMax = Math.ceil(maxBarVal + 1.5);
+
+      if (state.chartInstance) state.chartInstance.destroy();
+
+      state.chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: dailyLoad.map(d => d.label),
+          datasets: [
+            {
+              label: 'Required Hours',
+              data: dailyLoad.map(d => d.requiredHours),
+              backgroundColor: dailyLoad.map(d => d.overloaded ? '#f43f5e' : '#6366f1'),
+              borderRadius: 6,
+              order: 2
+            },
+            {
+              label: 'Buffer Slot (h)',
+              data: dailyLoad.map(d => d.bufferHours),
+              backgroundColor: 'rgba(52, 211, 153, 0.55)',
+              borderRadius: 6,
+              order: 3
+            },
+            {
+              type: 'line',
+              label: 'Effective Capacity',
+              data: dailyLoad.map(d => d.effectiveCapacity),
+              borderColor: isDark ? '#fbbf24' : '#d97706',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              pointRadius: 0,
+              fill: false,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: ySuggestedMax,
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 11 }, callback: v => v + 'h' }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? '#0f172a' : '#1e293b',
+              padding: 10,
+              cornerRadius: 8
+            }
+          }
+        }
+      });
+    }
+
+    function renderAlerts(alerts) {
+      const container = document.getElementById('alertsList');
+      const cardColors = {
+        CRITICAL: 'border-rose-300 bg-rose-50/80 dark:border-rose-800/80 dark:bg-rose-950/40',
+        HIGH: 'border-amber-300 bg-amber-50/80 dark:border-amber-800/80 dark:bg-amber-950/40',
+        MODERATE: 'border-indigo-200 bg-indigo-50/70 dark:border-indigo-800/70 dark:bg-indigo-950/30',
+        LOW: 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-800/70 dark:bg-emerald-950/30'
+      };
+      const tagColors = {
+        CRITICAL: 'bg-rose-600 text-white',
+        HIGH: 'bg-amber-500 text-white',
+        MODERATE: 'bg-indigo-600 text-white',
+        LOW: 'bg-emerald-600 text-white'
+      };
+      container.innerHTML = alerts.map(a => `
+        <div class="p-3 rounded-xl border ${cardColors[a.severity]}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold text-slate-900 dark:text-white">${a.title}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${tagColors[a.severity]}">${a.severity.replace('MODERATE','MEDIUM')}</span>
+          </div>
+          <p class="text-[11px] text-slate-700 dark:text-slate-300">${a.detail}</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 italic">Tip: ${a.tip}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderPriorityTable(scoredTasks) {
+      const tbody = document.getElementById('priorityTableBody');
+      const riskPill = {
+        CRITICAL: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300',
+        HIGH: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+        MODERATE: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300',
+        LOW: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+      };
+      tbody.innerHTML = scoredTasks.map((t, idx) => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-2.5 pr-4 font-bold text-slate-500 dark:text-slate-400">#${idx + 1}</td>
+          <td class="py-2.5 pr-4 font-semibold text-slate-900 dark:text-white">${t.title}</td>
+          <td class="py-2.5 pr-4 text-xs text-slate-600 dark:text-slate-400">${t.type}</td>
+          <td class="py-2.5 pr-4 text-xs whitespace-nowrap">${formatShortDate(t.dueDate)}</td>
+          <td class="py-2.5 pr-4 text-xs whitespace-nowrap font-medium ${t.startBy ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400 font-bold'}">${t.startBy ? formatShortDate(t.startBy) : 'Overflow'}</td>
+          <td class="py-2.5 pr-4 text-xs">${t.effort}h</td>
+          <td class="py-2.5 pr-4 text-xs font-semibold">${t.weightage}%</td>
+          <td class="py-2.5 pr-4 font-bold text-indigo-600 dark:text-indigo-400">${t.priorityScore}</td>
+          <td class="py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${riskPill[t.riskLevel]}">${t.riskLevel.replace('MODERATE','MEDIUM')}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDailyPlan(scheduleResult) {
+      const overflowBanner = document.getElementById('overflowBanner');
+      if (scheduleResult.overflowTasks.length > 0) {
+        overflowBanner.classList.remove('hidden');
+        overflowBanner.textContent = `Overflow: ${scheduleResult.overflowTasks.map(o => `${o.title} (${o.unscheduledHours}h)`).join(', ')}`;
+      } else {
+        overflowBanner.classList.add('hidden');
+      }
+
+      const grid = document.getElementById('dailyPlanGrid');
+      const card = 'rounded-lg border border-slate-200 dark:border-slate-700 p-2';
+      const list = scheduleResult.schedule;
+      const dateOf = d => addDays(getTodayMidnight(), d.dayIndex);
+      const weeks = [];
+      list.forEach(d => { const w = Math.floor(d.dayIndex / 7); weeks[w] = (weeks[w] || 0) + d.allocatedHours; });
+      document.getElementById('weekPlan').innerHTML = weeks.map((h, i) => `<div class="${card}"><b>Week ${i + 1}</b>: ${Math.round(h * 10) / 10}h of study</div>`).join('');
+      document.getElementById('calView').innerHTML = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(n => `<b>${n}</b>`).join('')
+        + '<div></div>'.repeat(list.length ? dateOf(list[0]).getDay() : 0)
+        + list.map(d => `<div class="${card}"><b>${dateOf(d).getDate()}/${dateOf(d).getMonth() + 1}</b><br>${d.allocatedHours}h</div>`).join('');
+      grid.innerHTML = scheduleResult.schedule.map(day => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <p class="text-sm font-bold text-slate-900 dark:text-white">${day.dayIndex === 0 ? 'Today' : `Day +${day.dayIndex}`} &bull; ${formatShortDate(day.date)}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">${day.allocatedHours}h / ${day.effectiveCapacity}h effective cap</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${day.allocatedHours >= day.effectiveCapacity ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'}">
+                ${Math.round((day.allocatedHours / Math.max(0.1, day.effectiveCapacity)) * 100)}%
+              </span>
+            </div>
+            <div class="space-y-2">
+              ${day.blocks.length ? day.blocks.map(b => `
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-semibold text-slate-900 dark:text-white">${b.title}</p>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400">${b.type} &bull; Priority ${b.priorityScore}</p>
+                  </div>
+                  <span class="px-2 py-1 rounded-lg text-xs font-bold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 shrink-0">${b.hours}h</span>
+                </div>
+              `).join('') : `<p class="text-xs text-slate-400 italic py-2">Light day — ideal for revision or early start.</p>`}
+            </div>
+          </div>
+          <div class="mt-3 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-dashed border-emerald-300 dark:border-emerald-800 flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Buffer / Review Slot</span>
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">${day.bufferHours}h</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDatasetTable() {
+      const tbody = document.getElementById('datasetTableBody');
+      tbody.innerHTML = state.tasks.map(t => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-2 pr-3 font-medium text-slate-900 dark:text-white">${t.title}</td>
+          <td class="py-2 pr-3 text-xs text-slate-500 dark:text-slate-400">${t.type}</td>
+          <td class="py-2 pr-3">
+            <input type="date" value="${t.dueDate}" data-id="${t.id}" data-field="dueDate" class="inline-edit px-2 py-1 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </td>
+          <td class="py-2 pr-3">
+            <input type="number" min="0.5" max="40" step="0.5" value="${t.effort}" data-id="${t.id}" data-field="effort" class="inline-edit w-16 px-2 py-1 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </td>
+          <td class="py-2 pr-3">
+            <input type="number" min="1" max="100" step="1" value="${t.weightage}" data-id="${t.id}" data-field="weightage" class="inline-edit w-16 px-2 py-1 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </td>
+          <td class="py-2 pr-3">
+            <select data-id="${t.id}" data-field="status" class="inline-edit px-2 py-1 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+              <option value="Done" ${t.status === 'Done' ? 'selected' : ''}>Done</option>
+            </select>
+          </td>
+          <td class="py-2 text-right">
+            <button type="button" data-delete-id="${t.id}" class="delete-task-btn px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.querySelectorAll('.inline-edit').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const { id, field } = e.target.dataset;
+          const task = state.tasks.find(x => x.id === id);
+          if (!task) return;
+          task[field] = (field === 'effort' || field === 'weightage') ? Math.max(0.5, parseFloat(e.target.value) || 0) : e.target.value;
+          runAgentPipeline(`Inline edit: updated ${field} on "${task.title}"`);
+        });
+      });
+
+      document.querySelectorAll('.delete-task-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.target.dataset.deleteId;
+          const task = state.tasks.find(x => x.id === id);
+          state.tasks = state.tasks.filter(x => x.id !== id);
+          showToast(`Removed "${task?.title || 'task'}".`, 'info');
+          runAgentPipeline(`Deleted task "${task?.title || id}"`);
+        });
+      });
+    }
+
+    function renderToolLogs() {
+      const container = document.getElementById('toolLogList');
+      document.getElementById('tabLogCount').textContent = state.toolLogs.length;
+      if (state.toolLogs.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">No tool executions logged yet.</div>`;
+        return;
+      }
+      container.innerHTML = state.toolLogs.map(log => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm text-xs space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-mono font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300">${log.tool}()</span>
+              <span class="text-slate-600 dark:text-slate-300 font-medium">${log.intent}</span>
+            </div>
+            <span class="font-mono text-slate-400">${log.timestamp}</span>
+          </div>
+          <p class="text-slate-700 dark:text-slate-300"><strong>Output:</strong> ${log.outputSummary}</p>
+          <p class="text-slate-500 dark:text-slate-400"><strong>Explanation:</strong> ${log.explanation}</p>
+          <pre class="mt-1.5 p-2 rounded-lg bg-slate-50 dark:bg-slate-950 text-[11px] font-mono text-slate-600 dark:text-slate-400 overflow-x-auto">${JSON.stringify(log.inputPayload)}</pre>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+
+      // Tab navigation
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+          });
+          btn.className = 'tab-btn active px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-sm';
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById(`tab-${target}`).classList.remove('hidden');
+        });
+      });
+
+      // Agent form & quick chips
+      document.getElementById('agentForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('agentInput');
+        handleAgentCommand(input.value);
+        input.value = '';
+      });
+      document.querySelectorAll('.cmd-chip').forEach(chip => {
+        chip.addEventListener('click', () => handleAgentCommand(chip.dataset.cmd));
+      });
+
+      // Sliders
+      document.getElementById('capacitySlider').addEventListener('input', (e) => {
+        state.dailyCapacity = parseFloat(e.target.value);
+        runAgentPipeline(`Slider: Daily capacity changed to ${state.dailyCapacity}h`);
+      });
+      document.getElementById('bufferSlider').addEventListener('input', (e) => {
+        state.bufferRatio = parseInt(e.target.value, 10) / 100;
+        runAgentPipeline(`Slider: Buffer ratio changed to ${e.target.value}%`);
+      });
+
+      // Add Task Form with inline validation
+      document.getElementById('addTaskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('addTaskError');
+        const title = document.getElementById('newTitle').value.trim();
+        const dueDate = document.getElementById('newDue').value;
+        const effort = parseFloat(document.getElementById('newHours').value);
+        const weightage = parseInt(document.getElementById('newWeight').value, 10);
+
+        if (!title || !dueDate || isNaN(effort) || effort <= 0 || isNaN(weightage) || weightage < 1 || weightage > 100) {
+          errEl.textContent = 'Please provide a valid title, due date, positive effort hours, and weightage (1–100%).';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+
+        const task = {
+          id: 't_' + Date.now(),
+          title: `${document.getElementById('newSubject').value.trim()}: ${title}`,
+          type: document.getElementById('newType').value,
+          dueDate,
+          effort,
+          weightage,
+          status: 'Pending'
+        };
+        state.tasks.push(task);
+        e.target.reset();
+        errEl.classList.add('hidden');
+        showToast(`Added "${task.title}" to semester schedule.`, 'success');
+        runAgentPipeline(`Form: Added "${task.title}"`);
+      });
+
+      // Guide Bot open/close/send
+      const drawer = document.getElementById('guideBotDrawer');
+      function toggleGuideBot(forceState) {
+        const shouldOpen = forceState !== undefined ? forceState : drawer.classList.contains('hidden');
+        drawer.classList.toggle('hidden', !shouldOpen);
+        if (shouldOpen) document.getElementById('guideBotInput').focus();
+      }
+      document.getElementById('openGuideBotBtn').addEventListener('click', () => toggleGuideBot());
+      document.getElementById('guideBotFab').addEventListener('click', () => toggleGuideBot());
+      document.getElementById('closeGuideBotBtn').addEventListener('click', () => toggleGuideBot(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !drawer.classList.contains('hidden')) toggleGuideBot(false);
+      });
+
+      appendGuideMessage('bot', 'Hi! 👋 I can show you how to use this app. Tap a button below or type your question.');
+
+      document.querySelectorAll('.guide-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const q = chip.dataset.q;
+          appendGuideMessage('user', q);
+          appendGuideMessage('bot', getGuideBotReply(q));
+        });
+      });
+
+      document.getElementById('guideBotForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('guideBotInput');
+        const text = input.value.trim();
+        if (!text) return;
+        appendGuideMessage('user', text);
+        appendGuideMessage('bot', getGuideBotReply(text));
+        input.value = '';
+      });
+
+      // Reset Demo Data
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        state.tasks = createDefaultTasks();
+        state.dailyCapacity = 6;
+        state.bufferRatio = 0.2;
+        document.getElementById('capacitySlider').value = 6;
+        document.getElementById('bufferSlider').value = 20;
+        showToast('Restored default fictional semester dataset.', 'info');
+        runAgentPipeline('Reset Demo Data');
+      });
+
+      // Dark mode toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        if (state.lastRiskReport) renderChart(state.lastRiskReport.dailyLoad);
+      });
+
+      // Log Export & Clear
+      document.getElementById('exportLogBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.toolLogs, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'academic_deadline_agent_log.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported tool execution log as JSON.', 'success');
+      });
+
+      document.getElementById('clearLogBtn').addEventListener('click', () => {
+        state.toolLogs = [];
+        renderToolLogs();
+        showToast('Tool execution log cleared.', 'info');
+      });
+
+      // Next-step buttons
+      document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => {
+        document.querySelector(`.tab-btn[data-tab="${b.dataset.next}"]`).click();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }));
+
+      // Restore saved work
+      try {
+        const saved = JSON.parse(localStorage.getItem('ada-data'));
+        if (saved && Array.isArray(saved.tasks)) {
+          Object.assign(state, saved);
+          document.getElementById('capacitySlider').value = state.dailyCapacity;
+          document.getElementById('bufferSlider').value = state.bufferRatio * 100;
+        }
+      } catch (e) {}
+
+      // Initial run
+      runAgentPipeline('Initial Load: Analyze fictional semester schedule');
+    });
+  </script>
+</body>
+</html>
